@@ -1,0 +1,26 @@
+ARG MAXMIND_ACCT
+ARG MAXMIND_KEY
+
+FROM golang:1.25.4-trixie
+
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+WORKDIR /tmp
+
+RUN curl -L -u "$MAXMIND_ACCT:$MAXMIND_KEY" "https://download.maxmind.com/geoip/databases/GeoLite2-Country/download?suffix=tar.gz" | tar zxvf - --strip-components=1 
+
+WORKDIR /app
+
+COPY src /app
+
+RUN cp /tmp/GeoLite2-Country.mmdb /app
+
+RUN go mod init main || true
+
+RUN  go mod download
+
+RUN go install github.com/githubnemo/CompileDaemon@latest
+
+#RUN CGO_ENABLED=0 GOOS=linux go build -o /app/main .
+
+CMD ["tail","-f","/dev/null"]

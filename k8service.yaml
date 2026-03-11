@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: iplookup
+  name: iplookup
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: iplookup
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: iplookup
+    spec:
+      containers:
+      - image: docker.fivecats.org/avoxitest:latest
+        name: iplookup
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: iplookup-svc
+spec:
+  selector:
+    app: iplookup
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080 # The port the application is running on in the Pods
+  type: ClusterIP
+
+---
+
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: iplookup-ingressrouteo
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`iplookup.cciab.link`)
+      kind: Rule
+      services:
+        - name: iplookup-svc # Reference to a Kubernetes Service
+          port: 8080  # Reference to a Service port
+
